@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calcula3Dora</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Calculadora de costos y precios de impresión 3D con impresoras Bambu Lab, Creality, Prusa y más.">
+<meta name="theme-color" content="#0d1520">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calcula3Dora">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e8edf1; --panel:#f6f9fb; --ink:#12202c; --muted:#53636f; --line:#c5d0d8; --accent:#c25e00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0a1119; --panel:#111c27; --ink:#e6eef3; --muted:#9db0bd; --line:#27384a; --accent:#ffa42e}
+}
+:root[data-theme="dark"]{--bg:#0a1119; --panel:#111c27; --ink:#e6eef3; --muted:#9db0bd; --line:#27384a; --accent:#ffa42e}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px 16px 48px}
+.hero{position:relative;display:grid;grid-template-columns:1fr minmax(240px,380px);gap:8px;align-items:center;background:#0d1520;color:#eef3f7;border:1px solid #243444;border-radius:10px;padding:18px 22px;margin-bottom:20px;overflow:hidden}
+@media(max-width:700px){.hero{grid-template-columns:1fr;padding:16px}}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:64px;height:64px;border-radius:14px;flex:none}
+h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1;font-weight:800;font-style:italic;letter-spacing:-.02em}
+h1 b{color:#ffa42e}
+.tag{margin:6px 0 0;color:#a9bac6;font-size:15px}
+.scene{width:100%;height:auto;display:block}
+.tools{display:flex;gap:8px;position:absolute;right:12px;top:12px}
+.btn{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer}
+.btn.primary{background:#ffa42e;border-color:#ffa42e;color:#1b1000;font-weight:600}
+.btn[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:6px;margin:0 0 16px;padding:14px 16px 16px;min-width:0}
+legend{font-weight:700;font-size:17px;padding:0 6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.row+.row{margin-top:12px}
+label{display:block;font-size:14px;color:var(--muted)}
+label span{display:block;margin-bottom:4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+input:focus-visible,select:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.inline{display:flex;gap:8px;align-items:flex-end}
+.inline label{flex:1}
+.result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:#0d1520;color:#eef3f7;border:1px solid #243444;border-radius:8px;padding:20px}
+@media(max-width:820px){.result{position:static}}
+.result h2{margin:0;font-size:15px;font-weight:500;color:#a9bac6}
+.total{font-size:clamp(38px,9vw,50px);font-weight:800;line-height:1.1;margin:4px 0 2px;letter-spacing:-.02em;color:#ffa42e;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;color:#a9bac6;margin:0 0 16px}
+.bar{display:flex;height:20px;border-radius:3px;overflow:hidden;background:#1d2c3b;margin-bottom:12px}
+.bar i{display:block;height:100%;transition:width .25s}
+ul.break{list-style:none;margin:0 0 14px;padding:0;font-size:14px}
+ul.break li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #223344}
+ul.break b{width:10px;height:10px;border-radius:2px;flex:none}
+ul.break em{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:4px 0;font-variant-numeric:tabular-nums}
+.kv.big{font-weight:600;font-size:17px;border-top:1px solid #34495c;margin-top:6px;padding-top:10px}
+.warn{margin-top:10px;font-size:13px;color:#ffd27a;display:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.calc-btn{flex:1 1 220px;font:inherit;font-size:18px;font-weight:700;color:#1b1000;background:#ffa42e;border:0;border-radius:6px;padding:14px 20px;cursor:pointer}
+.calc-btn:hover{filter:brightness(1.07)}
+.calc-btn:active{transform:translateY(1px)}
+.calc-btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.actions .btn{padding:14px 16px;font-size:16px}
+.stale{margin:8px 0 0;font-size:13px;color:#ffd27a}
+footer{margin-top:8px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="tools">
+    <button class="btn primary" id="install" type="button" hidden>Instalar app</button>
+    <button class="btn" id="theme" type="button">Cambiar tema</button>
+  </div>
+  <div>
+    <div class="brand">
+      <img src="icons/logo.png" alt="" width="64" height="64">
+      <div>
+        <h1>Calcula<b>3D</b>ora</h1>
+        <p class="tag">Costo real y precio de venta de cada impresión.</p>
+      </div>
+    </div>
+  </div>
+  <svg class="scene" viewBox="0 0 360 150" role="img" aria-label="Una impresora 3D imprime una calculadora capa por capa">
+    <defs>
+      <clipPath id="reveal"><rect id="revealRect" x="100" y="128" width="160" height="0">
+        <animate attributeName="y" dur="9s" repeatCount="indefinite" values="128;40;40;128" keyTimes="0;0.75;0.93;1"/>
+        <animate attributeName="height" dur="9s" repeatCount="indefinite" values="0;88;88;0" keyTimes="0;0.75;0.93;1"/>
+      </rect></clipPath>
+      <pattern id="layers" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" y="2" fill="#000" opacity=".16"/></pattern>
+    </defs>
+    <rect x="30" y="128" width="300" height="9" rx="3" fill="#2a3a4a"/>
+    <rect x="30" y="128" width="300" height="2" fill="#3d5266"/>
+    <g clip-path="url(#reveal)" id="calc">
+      <rect x="140" y="40" width="80" height="88" rx="8" fill="#f28c1b"/>
+      <rect x="148" y="48" width="64" height="22" rx="3" fill="#ffd9a0"/>
+      <text x="154" y="65" font-size="16" font-weight="800" fill="#5a3000" font-family="system-ui,sans-serif">$</text>
+      <rect x="176" y="58" width="5" height="6" fill="#5a3000"/><rect x="184" y="54" width="5" height="10" fill="#5a3000"/><rect x="192" y="50" width="5" height="14" fill="#5a3000"/>
+      <g fill="#b35a00">
+        <rect x="148" y="78" width="14" height="10" rx="2"/><rect x="167" y="78" width="14" height="10" rx="2"/><rect x="186" y="78" width="14" height="10" rx="2"/><rect x="205" y="78" width="7" height="10" rx="2"/>
+        <rect x="148" y="93" width="14" height="10" rx="2"/><rect x="167" y="93" width="14" height="10" rx="2"/><rect x="186" y="93" width="14" height="10" rx="2"/>
+        <rect x="148" y="108" width="14" height="10" rx="2"/><rect x="167" y="108" width="14" height="10" rx="2"/><rect x="186" y="108" width="14" height="10" rx="2"/>
+      </g>
+      <rect x="205" y="93" width="7" height="25" rx="2" fill="#ffd9a0"/>
+      <rect x="140" y="40" width="80" height="88" fill="url(#layers)"/>
+    </g>
+    <g id="gantry">
+      <animateTransform attributeName="transform" type="translate" dur="9s" repeatCount="indefinite" values="0 88;0 0;0 0;0 88" keyTimes="0;0.75;0.93;1"/>
+      <rect x="40" y="10" width="280" height="7" rx="3" fill="#8996a3"/>
+      <rect x="40" y="10" width="280" height="2" fill="#b7c2cc"/>
+      <rect x="22" y="8" width="12" height="130" rx="3" fill="#2a3a4a"/><rect x="326" y="8" width="12" height="130" rx="3" fill="#2a3a4a"/>
+      <g>
+        <animateTransform attributeName="transform" type="translate" dur="1.6s" repeatCount="indefinite" values="-30 0;30 0;-30 0"/>
+        <rect x="165" y="2" width="30" height="24" rx="4" fill="#4a5566"/>
+        <rect x="170" y="7" width="20" height="3" fill="#2a3340"/><rect x="170" y="13" width="20" height="3" fill="#2a3340"/>
+        <path d="M172 26h16l-3 8h-10z" fill="#6b7788"/>
+        <path d="M177 34h6l-1.5 5h-3z" fill="#ffa42e"/>
+        <circle cx="180" cy="40" r="2.4" fill="#ffd27a"/>
+      </g>
+    </g>
+  </svg>
+</header>
+
+<div class="grid">
+<div>
+  <fieldset>
+    <legend>Impresora</legend>
+    <div class="row">
+      <label><span>Modelo</span><select id="model"></select></label>
+      <label><span>Consumo promedio (W)</span><input type="number" id="watts" min="0" step="5"></label>
+    </div>
+    <div class="row">
+      <label><span>Costo de la impresora</span><input type="number" id="printer" min="0" step="1000"></label>
+      <label><span>Vida útil (horas)</span><input type="number" id="life" min="1" step="100"></label>
+    </div>
+    <div class="row">
+      <div class="inline">
+        <label><span>Guardar esta configuración como</span><input type="text" id="newname" placeholder="Ej: Mi A1 con cámara" maxlength="40"></label>
+        <button class="btn" id="save" type="button">Guardar</button>
+        <button class="btn" id="del" type="button" hidden>Borrar</button>
+      </div>
+    </div>
+    <p class="hint">Los W son un promedio estimado durante la impresión, no el máximo de la ficha técnica. Si medís con un enchufe medidor, cargá tu valor.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pieza</legend>
+    <div class="row">
+      <label><span>Peso (g)</span><input type="number" id="grams" min="0" step="1"></label>
+      <label><span>Horas</span><input type="number" id="hours" min="0" step="1"></label>
+      <label><span>Minutos</span><input type="number" id="mins" min="0" max="59" step="5"></label>
+      <label><span>Cantidad de piezas</span><input type="number" id="qty" min="1" step="1"></label>
+    </div>
+    <p class="hint">El peso y el tiempo salen del slicer (Bambu Studio, Orca, Cura, PrusaSlicer).</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Material y electricidad</legend>
+    <div class="row">
+      <label><span>Precio del filamento por kg</span><input type="number" id="kg" min="0" step="100"></label>
+      <label><span>Desperdicio (%)</span><input type="number" id="waste" min="0" step="1"></label>
+      <label><span>Precio del kWh</span><input type="number" id="kwh" min="0" step="1"></label>
+    </div>
+    <p class="hint">El desperdicio cubre purgas, soportes y filamento que queda en el carrete. Con AMS, sumá la purga de cada cambio de color.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Trabajo y extras</legend>
+    <div class="row">
+      <label><span>Preparación y posproceso (min)</span><input type="number" id="work" min="0" step="5"></label>
+      <label><span>Valor de tu hora</span><input type="number" id="rate" min="0" step="100"></label>
+      <label><span>Embalaje y otros por pieza</span><input type="number" id="extra" min="0" step="50"></label>
+      <label><span>Impresiones fallidas (%)</span><input type="number" id="fail" min="0" step="1"></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Precio de venta</legend>
+    <div class="row">
+      <label><span>Margen de ganancia (%)</span><input type="number" id="margin" min="0" step="5"></label>
+      <label><span>Comisión de la plataforma (%)</span><input type="number" id="fee" min="0" max="90" step="1"></label>
+      <label><span>Símbolo de moneda</span><input type="text" id="cur" maxlength="5"></label>
+    </div>
+  </fieldset>
+  <div class="actions">
+    <button class="calc-btn" id="calcBtn" type="button">Calcular</button>
+    <button class="btn" id="zero" type="button">Reiniciar</button>
+    <button class="btn" id="defaults" type="button">Valores de ejemplo</button>
+  </div>
+</div>
+
+<aside class="result" id="result" aria-live="polite">
+  <h2>Precio de venta sugerido por pieza</h2>
+  <p class="stale" id="stale" hidden>Cambiaste datos. Tocá Calcular para actualizar el resultado.</p>
+  <div class="total" id="price">–</div>
+  <p class="sub" id="costline">–</p>
+  <div class="bar" id="bar" role="img" aria-label="Reparto del costo"></div>
+  <ul class="break" id="break"></ul>
+  <div class="kv"><span>Ganancia por pieza</span><span id="profit">–</span></div>
+  <div class="kv"><span>Comisión por pieza</span><span id="feeamt">–</span></div>
+  <div class="kv big"><span>Total del pedido</span><span id="order">–</span></div>
+  <div class="kv"><span>Ganancia del pedido</span><span id="orderprofit">–</span></div>
+  <div class="warn" id="warn"></div>
+</aside>
+</div>
+<footer>Los consumos de las impresoras son estimaciones. Todos los valores se guardan en este dispositivo.</footer>
+</div>
+
+<script>
+(function(){
+  /* Impresoras: [nombre, W promedio estimado]. Editá esta lista para agregar modelos. */
+  var PRINTERS={
+    "Bambu Lab":[["A1 mini",70],["A1 / A1 Combo",120],["P1P",110],["P1S / P1S Combo",130],["X1 Carbon",150],["H2D",250]],
+    "Creality":[["Ender-3 V3 SE",100],["Ender-3 V3 KE",130],["Ender-3 V3",130],["K1",150],["K1C",150],["K1 Max",180]],
+    "Prusa":[["MINI+",70],["MK4S",110],["Core One",130]],
+    "Elegoo":[["Neptune 4 Pro",130],["Neptune 4 Max",180],["Centauri Carbon",130]],
+    "Anycubic":[["Kobra 2 Pro",120],["Kobra 3",130]],
+    "Otras":[["Sovol SV06",130]]
+  };
+  var DEF={model:"Bambu Lab|A1 / A1 Combo",watts:120,printer:600000,life:5000,grams:85,hours:4,mins:30,qty:1,kg:22000,waste:5,kwh:290,work:20,rate:6000,extra:500,fail:8,margin:40,fee:0,cur:"$"};
+  var NUM=["watts","printer","life","grams","hours","mins","qty","kg","waste","kwh","work","rate","extra","fail","margin","fee"];
+  var $=function(i){return document.getElementById(i)};
+  var store={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+  var custom=store.get("c3d:custom")||[];   /* [{name,watts,printer,life}] */
+  var state=Object.assign({},DEF,store.get("c3d:state")||{});
+
+  function buildSelect(){
+    var h="";
+    Object.keys(PRINTERS).forEach(function(b){
+      h+='<optgroup label="'+b+'">';
+      PRINTERS[b].forEach(function(p){h+='<option value="'+b+'|'+p[0]+'">'+b+' '+p[0]+' ('+p[1]+' W)</option>'});
+      h+='</optgroup>';
+    });
+    if(custom.length){
+      h+='<optgroup label="Mis impresoras">';
+      custom.forEach(function(c,i){h+='<option value="mi|'+i+'">'+c.name+' ('+c.watts+' W)</option>'});
+      h+='</optgroup>';
+    }
+    h+='<option value="otra">Otra (cargar manualmente)</option>';
+    $("model").innerHTML=h;
+  }
+  function fill(){
+    NUM.forEach(function(k){$(k).value=state[k]});
+    $("cur").value=state.cur;
+    $("model").value=state.model;
+    if($("model").value!==state.model){$("model").value="otra"}
+    $("del").hidden=$("model").value.indexOf("mi|")!==0;
+  }
+  function read(){
+    NUM.forEach(function(k){var v=parseFloat($(k).value);state[k]=isFinite(v)?v:0});
+    state.cur=$("cur").value;state.model=$("model").value;
+    store.set("c3d:state",state);
+  }
+  function n(k){return Math.max(0,state[k]||0)}
+  function money(x){return (state.cur||"$")+" "+x.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+  function calc(){
+    var h=n("hours")+n("mins")/60, qty=Math.max(1,Math.round(n("qty")));
+    var mat=n("grams")/1000*n("kg")*(1+n("waste")/100);
+    var ene=h*n("watts")/1000*n("kwh");
+    var des=h*(n("printer")/Math.max(1,n("life")));
+    var man=n("work")/60*n("rate");
+    var ext=n("extra");
+    var base=mat+ene+des+man+ext, fal=base*n("fail")/100, cost=base+fal;
+    var fee=Math.min(n("fee"),90)/100;
+    var price=cost*(1+n("margin")/100)/(1-fee), feeamt=price*fee, profit=price-cost-feeamt;
+    done=true;$("stale").hidden=true;
+    $("price").textContent=money(price);
+    $("costline").textContent="Costo real por pieza: "+money(cost);
+    $("profit").textContent=money(profit);
+    $("feeamt").textContent=money(feeamt);
+    $("order").textContent=money(price*qty)+" ("+qty+" u.)";
+    $("orderprofit").textContent=money(profit*qty);
+    var parts=[["Material",mat,"#ffa42e"],["Electricidad",ene,"#ffd24a"],["Desgaste de la máquina",des,"#8e9cf0"],["Mano de obra",man,"#6cc58b"],["Embalaje y otros",ext,"#8fa0ac"],["Fallas",fal,"#ec7a6e"]];
+    var bar="",list="";
+    parts.forEach(function(p){
+      var pc=cost>0?p[1]/cost*100:0;
+      bar+='<i style="width:'+pc+'%;background:'+p[2]+'"></i>';
+      list+='<li><b style="background:'+p[2]+'"></b>'+p[0]+'<em>'+money(p[1])+' · '+pc.toFixed(0)+'%</em></li>';
+    });
+    $("bar").innerHTML=bar;$("break").innerHTML=list;
+    var w=$("warn");
+    if(h===0||n("grams")===0){w.style.display="block";w.textContent="Completá el peso y el tiempo de impresión para un cálculo útil."}
+    else if(n("margin")===0){w.style.display="block";w.textContent="Con margen 0 vendés al costo: no te queda ganancia."}
+    else w.style.display="none";
+  }
+
+  var done=false;
+  function markStale(){if(done)$("stale").hidden=false}
+  function empty(){
+    done=false;$("stale").hidden=true;
+    $("price").textContent="–";
+    $("costline").textContent="Completá los datos y tocá Calcular.";
+    $("bar").innerHTML="";$("break").innerHTML="";
+    ["profit","feeamt","order","orderprofit"].forEach(function(i){$(i).textContent="–"});
+    $("warn").style.display="none";
+  }
+  function showResult(){
+    read();calc();
+    if(matchMedia("(max-width:820px)").matches){
+      $("result").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+    }
+  }
+
+  function applyModel(){
+    var v=$("model").value;
+    if(v.indexOf("mi|")===0){var c=custom[+v.slice(3)];if(c){$("watts").value=c.watts;$("printer").value=c.printer;$("life").value=c.life}}
+    else if(v!=="otra"){
+      var parts=v.split("|");
+      (PRINTERS[parts[0]]||[]).forEach(function(p){if(p[0]===parts[1])$("watts").value=p[1]});
+    }
+    $("del").hidden=v.indexOf("mi|")!==0;
+  }
+  $("model").addEventListener("change",function(){applyModel();read();markStale()});
+  NUM.concat(["cur"]).forEach(function(k){
+    $(k).addEventListener("input",function(){read();markStale()});
+    $(k).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();showResult()}});
+  });
+  $("calcBtn").addEventListener("click",showResult);
+
+  $("save").addEventListener("click",function(){
+    var name=$("newname").value.trim();if(!name)return;
+    read();
+    custom.push({name:name,watts:state.watts,printer:state.printer,life:state.life});
+    store.set("c3d:custom",custom);
+    buildSelect();$("model").value="mi|"+(custom.length-1);$("newname").value="";
+    read();fill();markStale();
+  });
+  $("del").addEventListener("click",function(){
+    var v=$("model").value;if(v.indexOf("mi|")!==0)return;
+    custom.splice(+v.slice(3),1);store.set("c3d:custom",custom);
+    buildSelect();state.model=DEF.model;fill();applyModel();read();markStale();
+  });
+  $("zero").addEventListener("click",function(){
+    var z={model:"otra",cur:state.cur||"$"};
+    NUM.forEach(function(k){z[k]=0});
+    z.qty=1; /* una pieza como mínimo */
+    state=z;store.set("c3d:state",state);fill();empty();
+  });
+  $("defaults").addEventListener("click",function(){state=Object.assign({},DEF);store.set("c3d:state",state);fill();empty()});
+
+  /* Tema */
+  var root=document.documentElement;
+  var saved=store.get("c3d:theme");if(saved)root.setAttribute("data-theme",saved);
+  $("theme").addEventListener("click",function(){
+    var dark=root.getAttribute("data-theme")==="dark"||(!root.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
+    var t=dark?"light":"dark";root.setAttribute("data-theme",t);store.set("c3d:theme",t);
+  });
+
+  /* Movimiento reducido: mostrar la calculadora ya impresa */
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+    var r=$("revealRect");r.innerHTML="";r.setAttribute("y","40");r.setAttribute("height","88");
+    var g=$("gantry");while(g.querySelector("animateTransform"))g.querySelector("animateTransform").remove();
+  }
+
+  /* Instalación */
+  var dp;
+  addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;$("install").hidden=false});
+  $("install").addEventListener("click",function(){if(dp){dp.prompt();dp=null;$("install").hidden=true}});
+  if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+
+  buildSelect();fill();read();empty();
+})();
+</script>
+</body>
+</html>
